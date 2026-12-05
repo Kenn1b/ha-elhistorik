@@ -1,0 +1,89 @@
+# El: logga dygnsförbrukning
+#
+# Skriver en rad per dygn för GÅRDAGEN till elforbrukning.csv:
+#   datum;kwh;kostnad;tvatt;tork;disk;truenas;kaffe;airfryer;panel_hall;panel_sovrum;qi
+#
+# kwh och kostnad hämtas ur Tibber-integrationens långtidsstatistik (fakturadata, samma som
+# Tibber-appen), som kommer ungefär ett dygn i efterhand. Apparatkolumnerna är respektive
+# utility_meters värde för gårdagen (attributet last_period).
+#
+# Byt ut:
+#   - DITT_HEM_ID i de två statistic_ids (Utvecklarverktyg → Statistik, sök på "tibber:")
+#   - sensor.*_dygn mot dina egna dagliga utility_meter-sensorer, i samma ordning som
+#     kolumnerna i CSV-filen och som `devices` i kortet
+
+alias: "El: logga dygnsförbrukning"
+description: >-
+  Skriver en rad per dygn för gårdagen till elforbrukning.csv.
+mode: single
+triggers:
+  - trigger: time
+    at: "23:59:30"
+    note: >-
+      Kvällstid så att Tibbers data för gårdagen hunnit komma in. last_period gäller
+      fortfarande gårdagen fram till midnatt.
+actions:
+  - action: recorder.get_statistics
+    note: Hämtar gårdagens fakturadata timme för timme från Tibber-integrationens statistik.
+    data:
+      statistic_ids:
+        - tibber:energy_consumption_DITT_HEM_ID
+        - tibber:energy_totalcost_DITT_HEM_ID
+      period: hour
+      types:
+        - change
+      start_time: "{{ (today_at() - timedelta(hours=12)).strftime('%Y-%m-%d') }} 00:00:00"
+      end_time: "{{ today_at().strftime('%Y-%m-%d') }} 00:00:00"
+    response_variable: stats
+
+  - variables:
+      datum: "{{ (today_at() - timedelta(hours=12)).strftime('%Y-%m-%d') }}"
+      rk: >-
+        {{ stats.statistics.get('tibber:energy_consumption_DITT_HEM_ID', [])
+           | map(attribute='change') | select('number') | list }}
+      rc: >-
+        {{ stats.statistics.get('tibber:energy_totalcost_DITT_HEM_ID', [])
+           | map(attribute='change') | select('number') | list }}
+
+  - variables:
+      komplett: "{{ rk | length >= 23 and rc | length >= 23 }}"
+    note: >-
+      Eget steg så att rk och rc är klara först. 23 timmar räcker för att klara
+      omställningen till sommartid.
+
+  - action: shell_command.logga_el
+    data:
+      rad: >-
+        {%- set ids = [
+          'sensor.tvattmaskin_dygn',
+          'sensor.torktumlare_dygn',
+          'sensor.diskmaskin_dygn',
+          'sensor.truenas_dygn',
+          'sensor.kaffebryggare_dygn',
+          'sensor.airfryer_dygn',
+          'sensor.kontrollpanel_hall_dygn',
+          'sensor.kontrollpanel_sovrum_dygn',
+          'sensor.qi_laddare_dygn'
+        ] -%}
+        {%- set ns = namespace(v=[datum,
+            (rk | sum | round(3) | string) if komplett else '',
+            (rc | sum | round(3) | string) if komplett else '']) -%}
+        {%- for e in ids -%}
+          {%- set s = state_attr(e, 'last_period') -%}
+          {%- set ns.v = ns.v + [(s | float | round(3) | string) if is_number(s) else ''] -%}
+        {%- endfor -%}
+        {{ ns.v | join(';') }}
+
+  - if:
+      - condition: template
+        value_template: "{{ not komplett }}"
+    then:
+      - action: persistent_notification.create
+        data:
+          notification_id: el_logg_tibber_saknas
+          title: Elloggen saknar Tibber-data
+          message: >-
+            Tibber hade inte skickat komplett data för {{ datum }} när raden skrevs
+            ({{ rk | length }} av 24 timmar). Kolumnerna kwh och kostnad lämnades tomma
+            i elforbrukning.csv.
+    note: Säg till om Tibbers data inte hann komma, i stället för att skriva fel siffror.
