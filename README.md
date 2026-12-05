@@ -74,9 +74,11 @@ Om Tibber inte hunnit skicka hela dygnet lämnas `kwh` och `kostnad` tomma, och 
 
 ### 3. Kortet
 
-1. Lägg `el-historik-card.js` i `/config/www/el/`.
-2. Lägg till resursen under Inställningar → Kontrollpaneler → ⋮ → Resurser: `/local/el/el-historik-card.js`, typ JavaScript-modul.
-3. Skapa en ny kontrollpanel, till exempel "Elhistorik", och lägg kortet i en vy av typen **Panel**:
+**Via Marketplace (HACS):** öppna Inställningar → Marketplace (HACS på äldre Home Assistant) → ⋮ → **Anpassade repositories**, lägg till `https://github.com/Kenn1b/ha-elhistorik` med kategorin **Dashboard** och installera **Elhistorik**. Resursen läggs till automatiskt.
+
+**Manuellt:** lägg `el-historik-card.js` i `/config/www/el/` och lägg till resursen under Inställningar → Kontrollpaneler → ⋮ → Resurser: `/local/el/el-historik-card.js`, typ JavaScript-modul.
+
+Skapa sedan en ny kontrollpanel, till exempel "Elhistorik", och lägg kortet i en vy av typen **Panel**:
 
 ```yaml
 views:
