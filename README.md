@@ -111,3 +111,7 @@ devices:
 ```
 
 Kolumnerna efter `kwh` och `kostnad` läses i den ordning `devices` anger, så listan måste stämma med filen.
+
+## Släkting
+
+[ha-elkollen](https://github.com/Kenn1b/ha-elkollen) är ett enklare kort som läser direkt ur HA:s statistik och visar dygnet, vart elen tog vägen och en månadsprognos, utan någon CSV-fil.
