@@ -4,6 +4,17 @@ Ett Lovelace-kort som visar hur mycket el hemmet drar och vad det kostar över t
 
 Kortet är tänkt att ligga ensamt i en egen panel i sidomenyn, bakom vanlig HA-inloggning.
 
+![Elhistorik i ljust läge](docs/screenshot-ljust.png)
+
+<details>
+<summary>Mörkt läge</summary>
+
+![Elhistorik i mörkt läge](docs/screenshot-morkt.png)
+
+</details>
+
+*Bilderna visar påhittad exempeldata.*
+
 ## Vad kortet visar
 
 - **Periodval:** 30 dagar, 90 dagar, 12 månader eller allt.
